@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首页 - 校园OA系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 20px; }
+        .user-info { display: flex; align-items: center; gap: 10px; }
+        .user-name { font-size: 14px; }
+        .logout-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; }
+        .logout-btn:hover { background: rgba(255,255,255,0.3); }
+        .nav { background: white; padding: 15px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; padding: 15px; background: #f8f8f8; border-radius: 12px; text-decoration: none; color: #333; transition: transform 0.2s, box-shadow 0.2s; }
+        .nav-item:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .nav-icon { font-size: 32px; margin-bottom: 8px; }
+        .nav-text { font-size: 12px; }
+        .content { padding: 20px; }
+        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .card-title { font-size: 18px; color: #333; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .stat-item { text-align: center; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; }
+        .stat-num { font-size: 28px; font-weight: bold; }
+        .stat-label { font-size: 12px; opacity: 0.9; }
+        .notice-list { list-style: none; }
+        .notice-item { padding: 12px 0; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+        .notice-item:last-child { border-bottom: none; }
+        .notice-title { font-size: 14px; color: #333; }
+        .notice-date { font-size: 12px; color: #999; }
+        .role-badge { display: inline-block; padding: 4px 12px; background: #667eea; color: white; border-radius: 20px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏫 校园OA系统</h1>
+        <div class="user-info">
+            <span class="user-name" id="userName">加载中...</span>
+            <span class="role-badge" id="userRole">角色</span>
+            <button class="logout-btn" onclick="logout()">退出</button>
+        </div>
+    </div>
+
+    <div class="nav">
+        <a href="notice.html" class="nav-item">
+            <span class="nav-icon">📢</span>
+            <span class="nav-text">通知公告</span>
+        </a>
+        <a href="approval.html" class="nav-item">
+            <span class="nav-icon">📋</span>
+            <span class="nav-text">流程审批</span>
+        </a>
+        <a href="user.html" class="nav-item">
+            <span class="nav-icon">👥</span>
+            <span class="nav-text">用户管理</span>
+        </a>
+        <a href="login.html" class="nav-item">
+            <span class="nav-icon">🔑</span>
+            <span class="nav-text">登录</span>
+        </a>
+    </div>
+
+    <div class="content">
+        <div class="card">
+            <div class="card-title">📊 数据统计</div>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-num" id="noticeCount">-</div>
+                    <div class="stat-label">通知数量</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num" id="approvalCount">-</div>
+                    <div class="stat-label">审批数量</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num" id="userCount">-</div>
+                    <div class="stat-label">用户数量</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📢 最新通知</div>
+            <ul class="notice-list" id="noticeList">
+                <li class="notice-item">
+                    <span class="notice-title">加载中...</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+
+        function checkLogin() {
+            const userInfo = localStorage.getItem('userInfo');
+            if (!userInfo) {
+                window.location.href = 'login.html';
+                return null;
+            }
+            return JSON.parse(userInfo);
+        }
+
+        function logout() {
+            localStorage.removeItem('userInfo');
+            localStorage.removeItem('token');
+            window.location.href = 'login.html';
+        }
+
+        async function loadStats() {
+            try {
+                const [noticeRes, approvalRes, userRes] = await Promise.all([
+                    fetch(`${API_BASE}/notice/list`),
+                    fetch(`${API_BASE}/approval/list`),
+                    fetch(`${API_BASE}/user/list`)
+                ]);
+
+                const noticeData = await noticeRes.json();
+                const approvalData = await approvalRes.json();
+                const userData = await userRes.json();
+
+                document.getElementById('noticeCount').textContent = noticeData.data?.length || 0;
+                document.getElementById('approvalCount').textContent = approvalData.data?.length || 0;
+                document.getElementById('userCount').textContent = userData.data?.length || 0;
+            } catch (error) {
+                console.error('加载统计数据失败:', error);
+            }
+        }
+
+        async function loadNotices() {
+            try {
+                const response = await fetch(`${API_BASE}/notice/list`);
+                const result = await response.json();
+                const list = document.getElementById('noticeList');
+
+                if (result.data && result.data.length > 0) {
+                    list.innerHTML = result.data.slice(0, 5).map(notice => `
+                        <li class="notice-item">
+                            <span class="notice-title">${notice.title}</span>
+                            <span class="notice-date">${new Date(notice.createdAt).toLocaleDateString()}</span>
+                        </li>
+                    `).join('');
+                } else {
+                    list.innerHTML = '<li class="notice-item"><span class="notice-title">暂无通知</span></li>';
+                }
+            } catch (error) {
+                console.error('加载通知失败:', error);
+            }
+        }
+
+        function init() {
+            const user = checkLogin();
+            if (!user) return;
+
+            document.getElementById('userName').textContent = user.name || user.username;
+            document.getElementById('userRole').textContent = user.role || '用户';
+
+            loadStats();
+            loadNotices();
+        }
+
+        init();
+    </script>
+</body>
+</html>
